@@ -166,6 +166,8 @@ mark{background:color-mix(in srgb,var(--gold) 40%,transparent);color:inherit;bor
 @keyframes shk{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 .needfix{outline:2px solid var(--rose)!important;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.tabs.pulse .tab,.readyBar,.spark,.shake{animation:none}}
+.sar{color:var(--gold);font-weight:600;white-space:nowrap}
+.family{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0 0 6px}.family a{color:var(--gold2);border:1px solid var(--line);border-radius:999px;padding:4px 12px;text-decoration:none}.family a:hover{border-color:var(--gold)}
 </style>
 </head>
 <body>
@@ -308,7 +310,7 @@ mark{background:color-mix(in srgb,var(--gold) 40%,transparent);color:inherit;bor
   <label>Model</label><input id="llmModel" placeholder="e.g. llama-3.3-70b-versatile">
   <div class="flex" style="margin-top:14px"><button class="btn gold" id="llmSave">Save</button><button class="btn" id="llmClose">Close</button></div>
 </div></div>
-<footer class="muted small" style="text-align:center;padding:10px 16px 24px;position:relative;z-index:1">MyJyotish · Developed by <b>Gita Sarathi Ventures</b> · <a href="#" onclick="showTab('about');scrollTo(0,0);return false" style="color:var(--gold)">About</a></footer>
+<footer class="muted small" style="text-align:center;padding:10px 16px 24px;position:relative;z-index:1"><div class="family"><span>Sarathi family:</span><a href="https://gita-sarathi.pages.dev/" target="_blank" rel="noopener">📖 Gita Sarathi</a><a id="ramLink" href="#" target="_blank" rel="noopener" style="display:none">🏹 Ramayan Sarathi</a></div>MyJyotish · Developed by <b>Gita Sarathi Ventures</b> · <a href="#" onclick="showTab('about');scrollTo(0,0);return false" style="color:var(--gold)">About</a></footer>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1389,9 +1391,24 @@ function remediesForChart(){if(!C)return'';const P=C.P,now=jdNow(),m=DAS.list.fi
  PL.filter(p=>!['Ra','Ke'].includes(p)&&(P[p].dig==='Debilitated'||combust(p))).forEach(p=>addP(p,`${PN[p]} is ${combust(p)?'combust':'debilitated'} in your chart`,[]));
  if(P.Mo.sign===P.Sa.sign||(P.Ra.house===2&&aspectsOn(C,2).includes('Sa')))addP('Sa','harsh-speech combination (Moon with Saturn, or Rahu in the 2nd under Saturn)',['speech']);
  return `<h3>Remedies for your chart</h3><p class="muted small">For the weak points in your chart and your running periods, from your books (remedy texts, Jyotish classics and Ch. XXI). Remedies support your own effort; they don't replace it.</p>`+(out.join('')||'<p class="muted">No planet in your chart is weak enough to need a specific remedy.</p>')}
+/* ---- Sarathi family: Gita & Ramayana reflections (own words) ---- */
+const GITA_URL='https://gita-sarathi.pages.dev/',RAMAYAN_URL='';
+const SCRIP={
+ Su:{v:'3.21',g:'Whatever a respected person does, others follow. Lead by your own example.',r:'Rama keeps his father Dasharatha\'s word, even at the cost of his throne.'},
+ Mo:{v:'6.35',g:'The mind is restless, but it can be steadied by steady practice and letting go.',r:'Sita keeps her mind steady and her faith firm in the Ashoka grove.'},
+ Ma:{v:'2.63',g:'Anger clouds judgement, and clouded judgement leads to loss. Pause before you act.',r:'Hanuman\'s courage as he leaps across the ocean to Lanka.'},
+ Me:{v:'17.15',g:'Speak words that are truthful, kind and useful, and that do not upset others.',r:'Hanuman\'s first words to Rama, which Rama praises for their wisdom and grace.'},
+ Ju:{v:'4.34',g:'Learn from the wise with humility, sincere questions and service.',r:'Young Rama and Lakshmana learning from the sage Vishwamitra.'},
+ Ve:{v:'6.17',g:'Balance in food, rest, work and pleasure brings peace.',r:'Sita chooses to walk with Rama into the forest: loyalty over comfort.'},
+ Sa:{v:'2.47',g:'Your duty is the work itself, not its fruits. Keep doing your part; let go of the result.',r:'Rama accepts fourteen years in the forest with patience and without bitterness.'},
+ Ra:{v:'3.37',g:'Unchecked desire and anger are the real enemy. Recognise them early.',r:'The golden deer: a beautiful illusion that leads to great loss.'},
+ Ke:{v:'2.14',g:'Pleasure and pain come and go like the seasons. Bear them calmly.',r:'Bharata rules with Rama\'s sandals on the throne, asking nothing for himself.'}};
+if(RAMAYAN_URL)addEventListener('DOMContentLoaded',()=>{const a=document.getElementById('ramLink');if(a){a.href=RAMAYAN_URL;a.style.display=''}});
+function sarathiLi(p){const x=SCRIP[p];if(!x)return'';
+ return `<li>📖 <b>For the mind:</b> Bhagavad Gita ${x.v}: ${x.g} <a class="sar" href="${GITA_URL}#verse=${x.v}" target="_blank" rel="noopener">Read in Gita Sarathi →</a><br>🏹 <b>From the Ramayana:</b> ${x.r}${RAMAYAN_URL?` <a class="sar" href="${RAMAYAN_URL}" target="_blank" rel="noopener">Read in Ramayan Sarathi →</a>`:''} <span class="why">(a reflection for strength, not a Jyotish remedy)</span></li>`}
 function remedyPlan(p,why,special){const sp=special||[];
  let h=`<div class="reading"><p class="lbl" style="margin-top:0">Remedies for ${PN[p]}${why?` <span class="why">(${why})</span>`:''}</p><ul class="simple">
- <li>🙏 <b>Prayer:</b> every <b>${DAY[p]}</b>${['Ra','Ke'].includes(p)?' (common practice: Rahu and Ketu have no weekday of their own)':''}, worship <b>${DEITY[p]}</b>. Offer ${FLOWER[p]}. <span class="why">(remedy texts· Jyotish classics)</span></li>
+ <li>🙏 <b>Prayer:</b> every <b>${DAY[p]}</b>${['Ra','Ke'].includes(p)?' (common practice: Rahu and Ketu have no weekday of their own)':''}, worship <b>${DEITY[p]}</b>. Offer ${FLOWER[p]}. <span class="why">(remedy texts · Jyotish classics)</span></li>
  <li>📿 <b>Mantra:</b> recite ${PN[p]}'s two-line stotra from the Panchang (the Navagraha stotra) <b>108 times</b> in the morning. <span class="why">(remedy texts)</span></li>
  ${sp.includes('mrityunjaya')?`<li>📿 <b>Maha Mrityunjaya mantra:</b> recite it daily for protection. <span class="why">(remedy texts)</span></li>`:''}
  ${sp.includes('aditya')?`<li>☀️ <b>Aditya Hrudayam:</b> chant it daily, together with the stotra of your Lagna ruler. <span class="why">(remedy texts)</span></li>`:''}
@@ -1401,6 +1418,7 @@ function remedyPlan(p,why,special){const sp=special||[];
  ${sp.includes('speech')?`<li>🗣️ <b>Your own conduct:</b> practise calm, gentle speech, especially when you are excited or angry. Set yourself a long time frame for it. <span class="why">(remedy texts)</span></li>`:''}
  <li>🤝 <b>Good deeds:</b> The remedy texts say a remedy is a sincere request to God, so it works best alongside honest effort and kindness to others. Awareness of the weak point comes first, then steady practice. <span class="why">(remedy texts)</span></li>
  <li>💎 <b>Gemstone:</b> ${STONE[p]}, only if an astrologer finds it suitable. The remedy texts warn that costly gemstones mostly work as a placebo, so don't overspend. <span class="why">(Jyotish classics · remedy texts)</span></li>
+${sarathiLi(p)}
  </ul></div>`;return h}
 function remedy(p,why,special){return remedyPlan(p,why,special)}
 
