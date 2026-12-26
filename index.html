@@ -168,6 +168,13 @@ mark{background:color-mix(in srgb,var(--gold) 40%,transparent);color:inherit;bor
 @media (prefers-reduced-motion:reduce){.tabs.pulse .tab,.readyBar,.spark,.shake{animation:none}}
 .sar{color:var(--gold);font-weight:600;white-space:nowrap}
 .family{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0 0 6px}.family a{color:var(--gold2);border:1px solid var(--line);border-radius:999px;padding:4px 12px;text-decoration:none}.family a:hover{border-color:var(--gold)}
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:4px 0 10px}
+.topics button{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 8px;color:var(--ink);font:500 13.5px Inter,sans-serif;cursor:pointer;text-align:left;line-height:1.3}
+.topics button:hover{border-color:var(--gold)}.topics button b{display:block;font-size:20px;margin-bottom:2px}
+.todayCard{border:1px solid var(--gold);border-radius:14px;padding:14px;margin:0 0 14px;background:linear-gradient(160deg,rgba(227,176,75,.14),rgba(227,176,75,.02))}
+.todayCard h3{margin:0 0 6px;color:var(--gold2)}.todayCard .verdict{font-size:16px;font-weight:600;margin:6px 0}
+.lesson{border:1px solid var(--line);border-radius:12px;margin:0 0 8px;background:var(--panel2)}.lesson summary{cursor:pointer;padding:12px 14px;font-weight:600}.lesson div{padding:0 14px 12px;line-height:1.6}
+.savedItem{border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px}.savedItem .meta{display:flex;justify-content:space-between;gap:8px;align-items:center}
 </style>
 </head>
 <body>
@@ -180,6 +187,7 @@ mark{background:color-mix(in srgb,var(--gold) 40%,transparent);color:inherit;bor
   <circle cx="32" cy="32" r="11" fill="url(#lg)"/><text x="32" y="37" text-anchor="middle" font-family="Tiro Devanagari Sanskrit" font-size="14" fill="#1a1206">ॐ</text></svg>
   <div class="brand"><h1>MyJyotish</h1><p>Vedic astrology · guided by the classical texts</p></div>
   <div class="hdr-actions"><span id="quotaBadge" class="pill ex" style="align-self:center"></span>
+    <select id="langSel" class="btn sm" style="width:auto;padding:5px 8px" title="Language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option></select>
     <button class="btn sm" id="themeBtn" title="Toggle theme">◐ Theme</button>
     <button class="btn sm" id="setBtn">⚙ AI settings</button>
   </div>
@@ -228,6 +236,8 @@ mark{background:color-mix(in srgb,var(--gold) 40%,transparent);color:inherit;bor
     <button class="tab" data-v="dates">Good Dates</button>
     <button class="tab" data-v="match">Match Kundli</button>
     <button class="tab" data-v="today">Panchang & Prashna</button>
+    <button class="tab" data-v="learn">Learn 📚</button>
+    <button class="tab" data-v="saved">Saved ⭐</button>
     <button class="tab" data-v="lib">Sources</button>
     <button class="tab" data-v="about">About</button>
   </nav>
@@ -245,6 +255,7 @@ mark{background:color-mix(in srgb,var(--gold) 40%,transparent);color:inherit;bor
           <button class="btn sm" id="clearChat">Clear</button>
         </div>
       </div>
+      <div class="topics" id="topics"></div>
       <div class="chips" id="chips"></div>
       <div class="msgs" id="msgs"></div>
       <div class="composer">
@@ -285,6 +296,8 @@ mark{background:color-mix(in srgb,var(--gold) 40%,transparent);color:inherit;bor
     <h3>Contact</h3><p>📧 <a href="mailto:geetasarathii@gmail.com" style="color:var(--gold);user-select:all">geetasarathii@gmail.com</a></p>
     <p class="muted small">© 2026 Gita Sarathi Ventures · MyJyotish</p>
   </div></section>
+  <section class="view" id="v-learn"><div class="card" id="learnBox"></div></section>
+  <section class="view" id="v-saved"><div class="card" id="savedBox"></div></section>
   <section class="view" id="v-lib"><div class="card">
     <h2>Sources</h2>
     <p class="muted">MyJyotish's answers are built from the principles of classical Jyotish. The rules are explained in MyJyotish's own words; no text from any book is reproduced in the app. Titles are given only as references.</p>
@@ -492,6 +505,7 @@ $('profiles').onclick=e=>{const ps=store.get('mj_profiles',[]);if(e.target.datas
  const c=e.target.closest('[data-i]');if(c){fillForm(ps[+c.dataset.i]);cast()}};
 $('saveBtn').onclick=()=>{const p=readForm();if(!p.date||isNaN(p.lat)){toast('Fill date and place first');return}const ps=store.get('mj_profiles',[]).filter(x=>x.name!==p.name);ps.unshift(p);store.set('mj_profiles',ps.slice(0,12));renderProfiles();toast('Profile saved on this device')};
 $('castBtn').onclick=cast;
+{const _rk=renderKundli;renderKundli=function(){_rk.apply(this,arguments);try{insertToday()}catch(e){console.warn(e)}}}
 const EMPTY={};['kundliBox','readBox','dashaBox'].forEach(id=>EMPTY[id]=$(id).innerHTML);
 $('clearBtn').onclick=()=>{['fName','fDate','fTime','fPlace','fLat','fLon'].forEach(id=>$(id).value='');$('fPlace').dataset.picked='';delete $('fPlace').dataset.iana;$('fTz').value=5.5;$('fGender').value='male';$('fStatus').value='single';
  C=null;DAS=null;PROFILE=null;try{localStorage.removeItem('mj_last')}catch(e){}Object.keys(EMPTY).forEach(id=>$(id).innerHTML=EMPTY[id]);showTab('kundli');$('fName').focus();toast('Cleared. Saved profiles are kept.')};
@@ -1391,6 +1405,95 @@ function remediesForChart(){if(!C)return'';const P=C.P,now=jdNow(),m=DAS.list.fi
  PL.filter(p=>!['Ra','Ke'].includes(p)&&(P[p].dig==='Debilitated'||combust(p))).forEach(p=>addP(p,`${PN[p]} is ${combust(p)?'combust':'debilitated'} in your chart`,[]));
  if(P.Mo.sign===P.Sa.sign||(P.Ra.house===2&&aspectsOn(C,2).includes('Sa')))addP('Sa','harsh-speech combination (Moon with Saturn, or Rahu in the 2nd under Saturn)',['speech']);
  return `<h3>Remedies for your chart</h3><p class="muted small">For the weak points in your chart and your running periods, from your books (remedy texts, Jyotish classics and Ch. XXI). Remedies support your own effort; they don't replace it.</p>`+(out.join('')||'<p class="muted">No planet in your chart is weak enough to need a specific remedy.</p>')}
+
+/* ===== Language (English / Hindi / Bengali) ===== */
+const I18N={
+ hi:{'Kundli':'कुंडली','Book Readings':'फलादेश','Dasha':'दशा','Ask Jyotish 🎙':'ज्योतिष से पूछें 🎙','Good Dates':'शुभ मुहूर्त','Match Kundli':'कुंडली मिलान','Panchang & Prashna':'पंचांग और प्रश्न','Learn 📚':'सीखें 📚','Saved ⭐':'सहेजे गए ⭐','Sources':'स्रोत','About':'परिचय','Birth details':'जन्म विवरण','Name':'नाम','Gender':'लिंग','Marital status':'वैवाहिक स्थिति','Date of birth':'जन्म तिथि','Time of birth':'जन्म समय','Place of birth':'जन्म स्थान','Chart style':'कुंडली शैली','Ayanamsa':'अयनांश','✦ Cast chart':'✦ कुंडली बनाएँ','Save profile':'प्रोफ़ाइल सहेजें','✕ Clear':'✕ साफ़ करें','◐ Theme':'◐ थीम','Vedic astrology · guided by the classical texts':'वैदिक ज्योतिष · शास्त्रीय ग्रंथों के मार्गदर्शन में',
+  'Today for you':'आज आपके लिए','Good day for important work':'महत्वपूर्ण काम के लिए अच्छा दिन','An ordinary day: go steady':'सामान्य दिन: स्थिर रहें','Go slow today: avoid starting big things':'आज धीरे चलें: बड़े काम शुरू न करें','Rahu Kaal (avoid starting new work)':'राहु काल (नया काम शुरू न करें)','Running period':'चल रही दशा','For the mind today':'आज मन के लिए','Your star today':'आज का तारा','Moon from your Moon':'आपके चंद्र से चंद्र','Tap a topic, or type your own question below.':'कोई विषय चुनें, या नीचे अपना प्रश्न लिखें।',
+  'Learn Jyotish':'ज्योतिष सीखें','Saved answers':'सहेजे गए उत्तर','🔊 Listen':'🔊 सुनें','⏹ Stop':'⏹ रोकें','⭐ Save':'⭐ सहेजें','✅ Saved':'✅ सहेजा गया','🌐 Translate':'🌐 अनुवाद','📝 Summarise':'📝 सारांश','📋 Copy':'📋 कॉपी','🟢 WhatsApp':'🟢 व्हाट्सऐप'},
+ bn:{'Kundli':'কুণ্ডলী','Book Readings':'ফলাফল','Dasha':'দশা','Ask Jyotish 🎙':'জ্যোতিষকে জিজ্ঞাসা 🎙','Good Dates':'শুভ দিন','Match Kundli':'কুণ্ডলী মিলন','Panchang & Prashna':'পঞ্জিকা ও প্রশ্ন','Learn 📚':'শিখুন 📚','Saved ⭐':'সংরক্ষিত ⭐','Sources':'উৎস','About':'পরিচিতি','Birth details':'জন্মের বিবরণ','Name':'নাম','Gender':'লিঙ্গ','Marital status':'বৈবাহিক অবস্থা','Date of birth':'জন্ম তারিখ','Time of birth':'জন্ম সময়','Place of birth':'জন্মস্থান','Chart style':'কুণ্ডলীর ধরন','Ayanamsa':'অয়নাংশ','✦ Cast chart':'✦ কুণ্ডলী তৈরি করুন','Save profile':'প্রোফাইল সংরক্ষণ','✕ Clear':'✕ মুছুন','◐ Theme':'◐ থিম','Vedic astrology · guided by the classical texts':'বৈদিক জ্যোতিষ · শাস্ত্রীয় গ্রন্থের আলোকে',
+  'Today for you':'আজ আপনার জন্য','Good day for important work':'গুরুত্বপূর্ণ কাজের জন্য ভালো দিন','An ordinary day: go steady':'সাধারণ দিন: স্থির থাকুন','Go slow today: avoid starting big things':'আজ ধীরে চলুন: বড় কাজ শুরু করবেন না','Rahu Kaal (avoid starting new work)':'রাহু কাল (নতুন কাজ শুরু করবেন না)','Running period':'চলমান দশা','For the mind today':'আজ মনের জন্য','Your star today':'আজকের তারা','Moon from your Moon':'আপনার চন্দ্র থেকে চন্দ্র','Tap a topic, or type your own question below.':'একটি বিষয় বেছে নিন, অথবা নিচে নিজের প্রশ্ন লিখুন।',
+  'Learn Jyotish':'জ্যোতিষ শিখুন','Saved answers':'সংরক্ষিত উত্তর','🔊 Listen':'🔊 শুনুন','⏹ Stop':'⏹ থামান','⭐ Save':'⭐ সংরক্ষণ','✅ Saved':'✅ সংরক্ষিত','🌐 Translate':'🌐 অনুবাদ','📝 Summarise':'📝 সারাংশ','📋 Copy':'📋 কপি','🟢 WhatsApp':'🟢 হোয়াটসঅ্যাপ'}};
+let LANG='en';try{LANG=localStorage.getItem('mj_lang')||'en'}catch(e){}
+const LANGNAME={en:'English',hi:'Hindi',bn:'Bengali'},VOICE={en:'en-IN',hi:'hi-IN',bn:'bn-IN'};
+function tr(t){return (I18N[LANG]&&I18N[LANG][t])||t}
+function applyLang(){document.documentElement.lang=LANG;
+ document.querySelectorAll('.tab,aside h2,aside label,#castBtn,#saveBtn,#clearBtn,#themeBtn,.brand p').forEach(el=>{if(el.dataset.en==null){if(el.children.length)return;el.dataset.en=el.textContent.trim()}el.textContent=tr(el.dataset.en)});
+ const vl=document.getElementById('voiceLang');if(vl)vl.value=VOICE[LANG];const ls=document.getElementById('langSel');if(ls)ls.value=LANG;
+ try{renderTopics();renderLearn();renderSaved();if(C)insertToday()}catch(e){}}
+document.getElementById('langSel').onchange=e=>{LANG=e.target.value;try{localStorage.setItem('mj_lang',LANG)}catch(_){}applyLang();toast(LANG==='en'?'English':LANG==='hi'?'हिन्दी चुनी गई':'বাংলা বেছে নেওয়া হয়েছে')};
+
+/* ===== Listen (read aloud) ===== */
+function speakText(t,btn){if(!('speechSynthesis' in window)){toast('Read-aloud is not supported in this browser');return}
+ if(speechSynthesis.speaking){speechSynthesis.cancel();if(btn)btn.textContent=tr('🔊 Listen');return}
+ const lang=VOICE[LANG],vs=speechSynthesis.getVoices(),v=vs.find(x=>x.lang===lang)||vs.find(x=>x.lang&&x.lang.startsWith(lang.slice(0,2)));
+ if(LANG!=='en'&&!v)toast(LANG==='hi'?'Hindi voice not installed on this device: reading with the default voice':'Bengali voice not installed on this device: reading with the default voice');
+ const parts=t.replace(/[*#•]/g,'').replace(/\s+/g,' ').match(/[^.!?।]+[.!?।]?/g)||[t];let chunk=[],cur='';parts.forEach(x=>{if((cur+x).length>220){chunk.push(cur);cur=x}else cur+=x});if(cur)chunk.push(cur);
+ chunk.forEach((c,i)=>{const u=new SpeechSynthesisUtterance(c.trim());u.lang=lang;if(v)u.voice=v;u.rate=.95;if(i===chunk.length-1)u.onend=()=>{if(btn)btn.textContent=tr('🔊 Listen')};speechSynthesis.speak(u)});
+ if(btn)btn.textContent=tr('⏹ Stop')}
+
+/* ===== Saved answers ===== */
+function savedList(){try{return JSON.parse(localStorage.getItem('mj_saved')||'[]')}catch(e){return[]}}
+function saveAnswer(q,el){const L=savedList();const c=el.cloneNode(true);c.querySelectorAll('.shareBar').forEach(x=>x.remove());L.unshift({q,html:c.innerHTML,t:Date.now(),who:PROFILE&&PROFILE.name||''});try{localStorage.setItem('mj_saved',JSON.stringify(L.slice(0,60)))}catch(e){toast('Storage is full: delete some saved answers');return false}renderSaved();return true}
+function renderSaved(){const b=document.getElementById('savedBox');if(!b)return;const L=savedList();
+ b.innerHTML=`<h2>${tr('Saved answers')}</h2>`+(L.length?L.map((x,i)=>`<div class="savedItem"><div class="meta"><b>${esc(x.q)}</b><button class="btn sm" data-del="${i}">🗑</button></div><p class="muted small" style="margin:4px 0 8px">${x.who?esc(x.who)+' · ':''}${new Date(x.t).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})}</p><details><summary>${LANG==='hi'?'उत्तर देखें':LANG==='bn'?'উত্তর দেখুন':'Open answer'}</summary><div class="ans">${x.html}</div></details></div>`).join(''):`<div class="empty"><div class="om">⭐</div><p>${LANG==='hi'?'अभी कुछ सहेजा नहीं गया। किसी उत्तर के नीचे ⭐ सहेजें दबाएँ।':LANG==='bn'?'এখনও কিছু সংরক্ষিত নেই। কোনো উত্তরের নিচে ⭐ সংরক্ষণ চাপুন।':'Nothing saved yet. Press ⭐ Save under any answer, good-date list or kundli match.'}</p></div>`);
+ b.querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{const L=savedList();L.splice(+x.dataset.del,1);localStorage.setItem('mj_saved',JSON.stringify(L));renderSaved()})}
+
+/* ===== Translate an answer (uses the guide) ===== */
+async function translateEl(el,btn){if(LANG==='en'){toast('Pick हिन्दी or বাংলা at the top first');return}if(!SAMPLE){toast('Translation needs the online guide');return}
+ btn.disabled=true;btn.textContent='🌐 …';const full=plainOf(el);
+ try{const r=await SAMPLE([{role:'user',content:`Translate this astrology answer into simple, natural ${LANGNAME[LANG]} that an ordinary family in India understands. Keep every fact, date, planet name and verdict exactly. Add nothing. Plain text with short paragraphs.\n\nTEXT:\n${full.slice(0,6000)}`}],{cache:false,modelTier:'quick'});
+  if(r&&r.text){let box=el.querySelector('.trBox');if(!box){box=document.createElement('div');box.className='trBox reading';el.insertBefore(box,el.firstChild)}box.innerHTML=`<p class="lbl" style="margin-top:0">${LANGNAME[LANG]}</p>`+md(r.text)}}catch(e){toast('Could not translate right now')}
+ btn.disabled=false;btn.textContent=tr('🌐 Translate')}
+
+/* ===== Topics grid ===== */
+const TOPIC_TILES=[['💍','Marriage','When will I get married?','विवाह','বিবাহ'],['💼','Career','How will my career grow?','करियर','কেরিয়ার'],['💰','Money','Will I have good wealth?','धन','অর্থ'],['🩺','Health','How is my health?','स्वास्थ्य','স্বাস্থ্য'],['👶','Children','When will I have children?','संतान','সন্তান'],['✈️','Foreign travel','Will I go abroad?','विदेश यात्रा','বিদেশ যাত্রা'],['🏠','Property','When can I buy property?','संपत्ति','সম্পত্তি'],['📖','Studies','How will my studies go?','शिक्षा','পড়াশোনা'],['🏪','Business or job','Should I do business or a job?','व्यापार या नौकरी','ব্যবসা না চাকরি'],['⏳','Current period','How is my current dasha period?','वर्तमान दशा','বর্তমান দশা'],['🙏','Remedies','What remedies should I do?','उपाय','প্রতিকার'],['🌙','This year','How will this year be for me?','यह वर्ष','এই বছর']];
+function renderTopics(){const t=document.getElementById('topics');if(!t)return;
+ t.innerHTML=`<p class="muted small" style="grid-column:1/-1;margin:0">${tr('Tap a topic, or type your own question below.')}</p>`+TOPIC_TILES.map((x,i)=>`<button data-i="${i}"><b>${x[0]}</b>${LANG==='hi'?x[3]:LANG==='bn'?x[4]:x[1]}</button>`).join('');
+ t.querySelectorAll('button').forEach(b=>b.onclick=()=>{const x=TOPIC_TILES[+b.dataset.i];ask(LANG==='en'?x[2]:x[2]+` (please answer in ${LANGNAME[LANG]})`)})}
+
+/* ===== Learn Jyotish ===== */
+const LESSONS=[
+ ['What is a kundli?','A kundli (birth chart) is a map of the sky at the exact moment and place of your birth. It shows the 12 houses, the 12 signs and where the 9 planets (grahas) stood. That is why the birth time and place must be accurate: a few minutes can change the rising sign.'],
+ ['The Lagna (Ascendant)','The Lagna is the sign rising on the eastern horizon when you were born. It is the 1st house and stands for you: your body, nature and general direction in life. Every other house is counted from it. A strong Lagna and a strong Lagna ruler are the base of a good chart.'],
+ ['The 12 houses','1 self and body · 2 family, speech, money · 3 courage, younger siblings, short trips · 4 mother, home, vehicles, happiness · 5 children, intelligence, past merit · 6 illness, debts, enemies, service · 7 marriage and partners · 8 longevity, sudden events, hidden matters · 9 father, luck, dharma, higher learning · 10 career and status · 11 gains and income · 12 expenses, losses, foreign lands, moksha.'],
+ ['The 9 planets','Sun: soul, father, authority. Moon: mind, mother. Mars: courage, energy, property. Mercury: intellect, speech, trade. Jupiter: wisdom, teachers, children, wealth. Venus: marriage, comforts, arts. Saturn: hard work, delay, discipline. Rahu and Ketu: the Moon\'s nodes, shadow points of desire and detachment. Jupiter and Venus are natural benefics; Saturn, Mars, Rahu and Ketu are natural malefics; a waxing Moon and a well-placed Mercury count as benefics.'],
+ ['Signs and their rulers','Aries and Scorpio: Mars. Taurus and Libra: Venus. Gemini and Virgo: Mercury. Cancer: Moon. Leo: Sun. Sagittarius and Pisces: Jupiter. Capricorn and Aquarius: Saturn. The ruler (lord) of a house carries that house\'s matters wherever it sits in the chart.'],
+ ['Nakshatras (birth stars)','The zodiac is also divided into 27 nakshatras of 13°20′ each. The one your Moon was in is your birth star (janma nakshatra). It sets the starting point of your Vimshottari dasha and is used in muhurta (Tarabala) and kundli matching.'],
+ ['Dasha: the timing system','Vimshottari dasha divides a 120-year life into planetary periods: Ketu 7, Venus 20, Sun 6, Moon 10, Mars 7, Rahu 18, Jupiter 16, Saturn 19 and Mercury 17 years. Each period has sub-periods (antardashas). A planet gives the results of the houses it rules and occupies during its period. That is how a promise in the chart is timed.'],
+ ['Transits (Gochara) and Sade Sati','Transits are where planets are moving today, counted from your Moon sign. Slow planets matter most: Jupiter (about a year in each sign) and Saturn (about two and a half years). When Saturn moves through the 12th, 1st and 2nd signs from your Moon, that seven-and-a-half-year spell is called Sade Sati.'],
+ ['Yogas','A yoga is a special combination of planets. For example, Gajakesari yoga forms when Jupiter is in a kendra (1st, 4th, 7th or 10th) from the Moon. A yoga only gives full results when the planets forming it are strong, so MyJyotish checks strength and cancellations before showing one.'],
+ ['Panchang and muhurta','The Panchang has five limbs: vara (weekday), tithi (lunar day), nakshatra, yoga and karana. A muhurta (good time) is chosen by checking these against the activity, plus your personal Tarabala (today\'s star counted from your birth star) and Chandrabala (the Moon counted from your Moon).'],
+ ['Kundli matching','Matching compares the two birth stars and Moon signs in several kootas and gives points out of 36, with extra checks such as Rajju and Vedha. The classics also say each person\'s own 7th house must be examined first: points alone never decide a marriage.'],
+ ['Ayanamsa','Vedic astrology uses the sidereal zodiac, fixed to the stars. Western astrology uses the tropical zodiac, fixed to the seasons. The gap between them, now about 24°, is the ayanamsa. Lahiri is the Indian government standard; Raman and KP differ slightly.'],
+ ['Using astrology wisely','Astrology shows tendencies and timing, not a fixed fate. Effort, choices and good deeds matter. Use it as guidance, never to frighten anyone, and always consult a doctor, lawyer or financial adviser for health, legal or money decisions.']];
+function renderLearn(){const b=document.getElementById('learnBox');if(!b)return;
+ b.innerHTML=`<h2>${tr('Learn Jyotish')}</h2><p class="muted">${LANG==='en'?'Short lessons in plain words. Tap a lesson to open it, and 🔊 to hear it.':LANG==='hi'?'सरल शब्दों में छोटे पाठ (अंग्रेज़ी में)। 🌐 अनुवाद के लिए किसी पाठ को खोलें।':'সহজ ভাষায় ছোট পাঠ (ইংরেজিতে)। 🌐 অনুবাদের জন্য একটি পাঠ খুলুন।'}</p>`+LESSONS.map((l,i)=>`<details class="lesson"><summary>${i+1}. ${l[0]}</summary><div><p style="margin-top:0">${l[1]}</p><button class="btn sm" data-li="${i}" data-a="say">${tr('🔊 Listen')}</button> ${LANG!=='en'?`<button class="btn sm" data-li="${i}" data-a="tr">${tr('🌐 Translate')}</button>`:''}</div></details>`).join('');
+ b.querySelectorAll('[data-a=say]').forEach(x=>x.onclick=()=>{const t=x.parentElement.querySelector('.trBox');speakText(t?t.innerText:LESSONS[+x.dataset.li][1],x)});
+ b.querySelectorAll('[data-a=tr]').forEach(x=>x.onclick=()=>translateEl(x.parentElement,x))}
+
+/* ===== Today for you ===== */
+function todayCardHTML(){if(!C||!DAS)return'';const now=new Date(),lat=HERE?.lat??PROFILE.lat,lon=HERE?.lon??PROFILE.lon;
+ const T=castChart({jd:jdNow(),lat,lon,ayan:PROFILE.ayan==='tropical'?'lahiri':PROFILE.ayan}),pc=panchang(T,now);
+ const ta=taraOf(T.P.Mo.nak),goodT=[2,4,6,8,9].includes(ta.r),badT=[3,5,7].includes(ta.r);
+ const cb=(T.P.Mo.sign-C.P.Mo.sign+12)%12+1,goodC=[1,3,6,7,10,11].includes(cb),badC=[4,8,12].includes(cb);
+ const v=goodT&&goodC?['Good day for important work','s-good']:(badT||badC)?['Go slow today: avoid starting big things','s-low']:['An ordinary day: go steady','s-mid'];
+ let rk='';try{const rs=riseSet(now,lat,lon);if(rs.rise&&rs.set){const seg=(rs.set-rs.rise)/8,k=[8,2,7,5,6,4,3][now.getDay()]-1,f=j=>new Date((j-2440587.5)*864e5).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});rk=`${f(rs.rise+seg*k)} – ${f(rs.rise+seg*(k+1))}`}}catch(e){}
+ const t=jdNow(),m=DAS.list.find(x=>x.start<=t&&x.end>t),a=m&&m.sub.find(x=>x.start<=t&&x.end>t);
+ const dl=DAYLORD[now.getDay()],x=SCRIP[dl];
+ return `<div class="todayCard"><h3>☀️ ${tr('Today for you')} · ${now.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</h3>
+ <span class="score ${v[1]}">${tr(v[0])}</span>
+ <ul class="simple" style="margin:8px 0 0">
+ <li>⭐ <b>${tr('Your star today')}:</b> ${ta.name} tara (${ta.r}${['','st','nd','rd'][ta.r]||'th'} from your birth star): ${goodT?'favourable':badT?'unfavourable for new beginnings':'mixed'}. <span class="why">(Muhurta classics: Tarabala)</span></li>
+ <li>🌙 <b>${tr('Moon from your Moon')}:</b> the ${ordinalT(cb)} sign: ${goodC?'good':badC?'weak':'average'} Chandrabala. <span class="why">(Muhurta classics: Chandrabala)</span></li>
+ <li>📅 ${pc.vara} · ${pc.tithi} · ${pc.nak} nakshatra</li>
+ ${rk?`<li>⛔ <b>${tr('Rahu Kaal (avoid starting new work)')}:</b> about ${rk}</li>`:''}
+ ${m?`<li>⏳ <b>${tr('Running period')}:</b> ${PN[m.lord]}${a?' – '+PN[a.lord]:''} (Vimshottari)</li>`:''}
+ ${x?`<li>📖 <b>${tr('For the mind today')}:</b> ${PN[dl]}'s day. Gita ${x.v}: ${x.g} <a class="sar" href="${GITA_URL}verse/${x.v}" target="_blank" rel="noopener">Gita Sarathi →</a></li>`:''}
+ </ul><div class="flex" style="margin-top:8px"><button class="btn sm" id="todaySay">${tr('🔊 Listen')}</button></div></div>`}
+function insertToday(){const box=document.getElementById('kundliBox');if(!box||!C)return;const old=box.querySelector('.todayCard');if(old)old.remove();const d=document.createElement('div');d.innerHTML=todayCardHTML();const card=d.firstElementChild;if(!card)return;const bar=box.querySelector('.readyBar');bar?bar.after(card):box.prepend(card);
+ const sb=card.querySelector('#todaySay');if(sb)sb.onclick=()=>speakText(card.innerText.replace(/Gita Sarathi →|🔊.*$/gm,''),sb)}
+
 /* ---- Sarathi family: Gita & Ramayana reflections (own words) ---- */
 const GITA_URL='https://gita-sarathi.pages.dev/',RAMAYAN_URL='';
 const SCRIP={
@@ -1405,7 +1508,7 @@ const SCRIP={
  Ke:{v:'2.14',g:'Pleasure and pain come and go like the seasons. Bear them calmly.',r:'Bharata rules with Rama\'s sandals on the throne, asking nothing for himself.'}};
 if(RAMAYAN_URL)addEventListener('DOMContentLoaded',()=>{const a=document.getElementById('ramLink');if(a){a.href=RAMAYAN_URL;a.style.display=''}});
 function sarathiLi(p){const x=SCRIP[p];if(!x)return'';
- return `<li>📖 <b>For the mind:</b> Bhagavad Gita ${x.v}: ${x.g} <a class="sar" href="${GITA_URL}#verse=${x.v}" target="_blank" rel="noopener">Read in Gita Sarathi →</a><br>🏹 <b>From the Ramayana:</b> ${x.r}${RAMAYAN_URL?` <a class="sar" href="${RAMAYAN_URL}" target="_blank" rel="noopener">Read in Ramayan Sarathi →</a>`:''} <span class="why">(a reflection for strength, not a Jyotish remedy)</span></li>`}
+ return `<li>📖 <b>For the mind:</b> Bhagavad Gita ${x.v}: ${x.g} <a class="sar" href="${GITA_URL}verse/${x.v}" target="_blank" rel="noopener">Read in Gita Sarathi →</a><br>🏹 <b>From the Ramayana:</b> ${x.r}${RAMAYAN_URL?` <a class="sar" href="${RAMAYAN_URL}" target="_blank" rel="noopener">Read in Ramayan Sarathi →</a>`:''} <span class="why">(a reflection for strength, not a Jyotish remedy)</span></li>`}
 function remedyPlan(p,why,special){const sp=special||[];
  let h=`<div class="reading"><p class="lbl" style="margin-top:0">Remedies for ${PN[p]}${why?` <span class="why">(${why})</span>`:''}</p><ul class="simple">
  <li>🙏 <b>Prayer:</b> every <b>${DAY[p]}</b>${['Ra','Ke'].includes(p)?' (common practice: Rahu and Ketu have no weekday of their own)':''}, worship <b>${DEITY[p]}</b>. Offer ${FLOWER[p]}. <span class="why">(remedy texts · Jyotish classics)</span></li>
@@ -1461,10 +1564,14 @@ function extraFacts(){if(!C)return'';let t='';try{t+='\n\nCURRENT PERIOD (DASHA)
  try{const Y=yogaList();if(Y.length)t+='\n\nYOGAS IN THE CHART (Jyotish classics): '+Y.map(y=>`${y.name} (${y.good?'supportive':'challenging'}: ${y.res})`).join('; ')}catch(e){}
  return t}
 async function guideText(q,local,onText){if(!SAMPLE)return null;const P=/^About the couple/.test(q)?{name:'the couple'}:(PROFILE||{});const age=C?Math.floor(ageAt(jdNow())):'';
- const input=`PERSON: ${P.name||'the person'}, ${P.gender||''}, ${P.status||''}${age?`, age ${age}`:''}. Today: ${new Date().toDateString()}.\nQUESTION: ${q}\nMAIN FACTS for this question (from the rule engine; do not go beyond any facts below):\n${factsOf(local.html)}${/^About the couple/.test(q)?'':extraFacts()}`;
+ const input=(LANG!=='en'?`IMPORTANT: Write your whole reply in simple, natural ${LANGNAME[LANG]} (planet names may stay in brackets in English).\n`:'')+`PERSON: ${P.name||'the person'}, ${P.gender||''}, ${P.status||''}${age?`, age ${age}`:''}. Today: ${new Date().toDateString()}.\nQUESTION: ${q}\nMAIN FACTS for this question (from the rule engine; do not go beyond any facts below):\n${factsOf(local.html)}${/^About the couple/.test(q)?'':extraFacts()}`;
  const hist=(window.GUIDE_HIST||[]).slice(-4);try{const r=await SAMPLE([{role:'user',content:GUIDE_SYS+'\n\nYou will now get the conversation. Earlier turns are context.'},{role:'assistant',content:'Understood. I will only explain the facts I am given, in a warm, simple and honest way.'},...hist,{role:'user',content:input}],{cache:false,modelTier:'default',onText:({text})=>onText&&onText(text)});if(r&&r.text){window.GUIDE_HIST=[...(window.GUIDE_HIST||[]),{role:'user',content:input.slice(0,3000)},{role:'assistant',content:r.text}].slice(-6)}return r&&r.text?r.text:null}catch(e){if(e&&e.code==='not_granted')SAMPLE=null;return null}}
 function plainOf(el){const c=el.cloneNode(true);c.querySelectorAll('details,.shareBar').forEach(x=>x.remove());c.style.position='absolute';c.style.left='-9999px';document.body.appendChild(c);const t=c.innerText.replace(/\n{3,}/g,'\n\n').trim();c.remove();return t}
-function shareBar(el,q){const bar=document.createElement('div');bar.className='shareBar flex';bar.innerHTML=`<button class="btn sm" data-a="sum">📝 Summarise</button><a class="btn sm" data-a="wa" target="_blank" rel="noopener">🟢 WhatsApp</a><button class="btn sm" data-a="copy">📋 Copy</button>`;
+function shareBar(el,q){const bar=document.createElement('div');bar.className='shareBar flex';bar.innerHTML=`<button class="btn sm" data-a="sum">📝 Summarise</button><a class="btn sm" data-a="wa" target="_blank" rel="noopener">🟢 WhatsApp</a><button class="btn sm" data-a="copy">📋 Copy</button><button class="btn sm" data-a="say">🔊 Listen</button><button class="btn sm" data-a="save">⭐ Save</button><button class="btn sm" data-a="tr">🌐 Translate</button>`;
+ bar.querySelectorAll('button,a').forEach(b=>{b.textContent=tr(b.textContent)});if(LANG==='en')bar.querySelector('[data-a=tr]').style.display='none';
+ bar.querySelector('[data-a=say]').onclick=e=>{const g=el.querySelector('.trBox')||el.querySelector('.guide')||el.querySelector('.sumBox');speakText(g?g.innerText:plainOf(el).slice(0,2500),e.target)};
+ bar.querySelector('[data-a=save]').onclick=e=>{if(saveAnswer(q,el)){e.target.textContent=tr('✅ Saved');e.target.disabled=true}};
+ bar.querySelector('[data-a=tr]').onclick=e=>translateEl(el,e.target);
  const wa=bar.querySelector('[data-a=wa]');const setWA=t=>{wa.href='https://wa.me/?text='+encodeURIComponent(t.slice(0,3500))};
  const msg=()=>{const sum=el.querySelector('.sumBox');const who=PROFILE&&PROFILE.name&&PROFILE.name!=='You'?PROFILE.name+' — ':'';return `🔮 MyJyotish — ${who}${q}\n\n${sum?sum.innerText:plainOf(el).slice(0,1800)}\n\n(From MyJyotish: worked out from the rules of classical astrology books.)`};
  setWA(msg());wa.onmouseenter=wa.onfocus=wa.ontouchstart=()=>setWA(msg());
@@ -1501,6 +1608,7 @@ async function ask(q){q=q.trim();if(!q)return;if(!useQuota())return;addMsg(true,
  const log=store.get('mj_chat',[]);if(log.length){log[log.length-1]={me:false,html:box.innerHTML,plain:(txt||local.speak||'').slice(0,1500),t:Date.now()};store.set('mj_chat',log)}
  if($('speakOn').checked&&'speechSynthesis' in window){const u=new SpeechSynthesisUtterance((txt||local.speak).replace(/[*#]/g,''));u.lang=$('voiceLang').value;u.rate=.98;speechSynthesis.cancel();speechSynthesis.speak(u)}}
 $('sendBtn').onclick=()=>ask($('q').value);
+addEventListener('DOMContentLoaded',()=>{try{applyLang()}catch(e){console.warn(e)}});setTimeout(()=>{try{applyLang()}catch(e){}},0);
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask($('q').value)}});
 $('clearChat').onclick=()=>{store.set('mj_chat',[]);$('msgs').innerHTML='';greet()};
 function renderChips(){const qs=['Should I buy a car this Sunday?','Best date to buy a flat?','When will I get married?','How is my career?','Will I settle abroad?','Which work or business suits me?','What does my dasha mean?','How will my finances be?','Match two kundlis'];
