@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MyJyotish</title>
+<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0b1026"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="MyJyotish">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&family=Tiro+Devanagari+Sanskrit&display=swap" rel="stylesheet">
 <style>
@@ -187,6 +188,7 @@ mark{background:color-mix(in srgb,var(--gold) 40%,transparent);color:inherit;bor
   <circle cx="32" cy="32" r="11" fill="url(#lg)"/><text x="32" y="37" text-anchor="middle" font-family="Tiro Devanagari Sanskrit" font-size="14" fill="#1a1206">ॐ</text></svg>
   <div class="brand"><h1>MyJyotish</h1><p>Vedic astrology · guided by the classical texts</p></div>
   <div class="hdr-actions"><span id="quotaBadge" class="pill ex" style="align-self:center"></span>
+    <button class="btn sm gold" id="installBtn" style="display:none">📲 Install app</button>
     <select id="langSel" class="btn sm" style="width:auto;padding:5px 8px" title="Language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option></select>
     <button class="btn sm" id="themeBtn" title="Toggle theme">◐ Theme</button>
     <button class="btn sm" id="setBtn">⚙ AI settings</button>
@@ -293,7 +295,7 @@ mark{background:color-mix(in srgb,var(--gold) 40%,transparent);color:inherit;bor
     <p class="muted small">Astrology is guidance, not certainty. Results depend on an exact birth time and place. For health, legal or money decisions, please also consult a qualified professional.</p>
     <h3>Ownership</h3><p>Software, design, calculations and explanations © 2026 Gita Sarathi Ventures. The astrological principles are drawn from classical Jyotish texts. Titles are mentioned only as references for the reader; MyJyotish reproduces no text from them and is not affiliated with, or endorsed by, any author, translator or publisher.</p>
     <h3>Daily limit</h3><p>Each device gets <b>5 free answers a day</b> (questions, good-date searches, kundli matches and Prashna). Your chart, dashas, readings and Panchang are always free to view.</p>
-    <h3>Contact</h3><p>📧 <a href="mailto:geetasarathii@gmail.com" style="color:var(--gold);user-select:all">geetasarathii@gmail.com</a></p>
+    <h3>Contact</h3><p>📧 <a href="mailto:gitasarathii@gmail.com" style="color:var(--gold);user-select:all">gitasarathii@gmail.com</a></p>
     <p class="muted small">© 2026 Gita Sarathi Ventures · MyJyotish</p>
   </div></section>
   <section class="view" id="v-learn"><div class="card" id="learnBox"></div></section>
@@ -1406,6 +1408,62 @@ function remediesForChart(){if(!C)return'';const P=C.P,now=jdNow(),m=DAS.list.fi
  if(P.Mo.sign===P.Sa.sign||(P.Ra.house===2&&aspectsOn(C,2).includes('Sa')))addP('Sa','harsh-speech combination (Moon with Saturn, or Rahu in the 2nd under Saturn)',['speech']);
  return `<h3>Remedies for your chart</h3><p class="muted small">For the weak points in your chart and your running periods, from your books (remedy texts, Jyotish classics and Ch. XXI). Remedies support your own effort; they don't replace it.</p>`+(out.join('')||'<p class="muted">No planet in your chart is weak enough to need a specific remedy.</p>')}
 
+
+/* ===== device id (for the server-side daily limit) ===== */
+function mjDevice(){try{let d=localStorage.getItem('mj_dev');if(!d){d=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now());localStorage.setItem('mj_dev',d)}return d}catch(e){return'anon'}}
+/* ===== Installable app ===== */
+let DEFERRED_INSTALL=null;
+if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();DEFERRED_INSTALL=e;const b=document.getElementById('installBtn');if(b)b.style.display=''});
+addEventListener('appinstalled',()=>{const b=document.getElementById('installBtn');if(b)b.style.display='none';toast('MyJyotish is installed on your home screen 🙏')});
+document.getElementById('installBtn').onclick=async()=>{if(DEFERRED_INSTALL){DEFERRED_INSTALL.prompt();await DEFERRED_INSTALL.userChoice;DEFERRED_INSTALL=null;document.getElementById('installBtn').style.display='none'}};
+(function(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;if(ios&&!standalone){const b=document.getElementById('installBtn');b.style.display='';b.onclick=()=>toast('On iPhone: tap the Share button ⬆️, then "Add to Home Screen"')}})();
+
+/* ===== Daily reminder ===== */
+async function enableReminder(){let ok=false;
+ try{if('Notification' in window){const perm=await Notification.requestPermission();if(perm==='granted'){const reg=await navigator.serviceWorker.ready;if('periodicSync' in reg){try{await reg.periodicSync.register('mj-daily',{minInterval:20*60*60*1000});ok=true}catch(e){}}}}}catch(e){}
+ if(ok){toast('🔔 Daily reminder is on');try{localStorage.setItem('mj_rem','1')}catch(e){}return}
+ reminderICS()}
+function reminderICS(){const t=prompt(LANG==='hi'?'रोज़ किस समय याद दिलाएँ? (जैसे 07:00)':LANG==='bn'?'রোজ কখন মনে করাব? (যেমন 07:00)':'What time each day should we remind you? (e.g. 07:00)','07:00');if(!t)return;const m=t.match(/^(\d{1,2})[:.](\d{2})$/);if(!m){toast('Please type a time like 07:00');return}
+ const d=new Date();d.setDate(d.getDate()+1);const pad=n=>String(n).padStart(2,'0'),ds=`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${pad(+m[1])}${m[2]}00`;
+ const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Gita Sarathi Ventures//MyJyotish//EN','BEGIN:VEVENT','UID:mj-daily-'+Date.now()+'@myjyotish','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART;TZID=Asia/Kolkata:'+ds,'DURATION:PT5M','RRULE:FREQ=DAILY','SUMMARY:☀️ MyJyotish: your day','DESCRIPTION:Open your Today card: https://myjyotish.pages.dev/?source=reminder','URL:https://myjyotish.pages.dev/?source=reminder','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:MyJyotish: your day','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download='MyJyotish-daily-reminder.ics';document.body.appendChild(a);a.click();a.remove();
+ toast(LANG==='en'?'Open the downloaded file to add a daily reminder to your phone calendar':LANG==='hi'?'डाउनलोड हुई फ़ाइल खोलें, कैलेंडर में रोज़ का रिमाइंडर जुड़ जाएगा':'ডাউনলোড হওয়া ফাইলটি খুলুন, ক্যালেন্ডারে রোজকার রিমাইন্ডার যোগ হবে')}
+
+/* ===== Family: everyone's day ===== */
+function dayFor(X,lat,lon){const T=castChart({jd:jdNow(),lat,lon,ayan:'lahiri'});const n=(T.P.Mo.nak-X.P.Mo.nak+27)%27+1,r=n%9||9,cb=(T.P.Mo.sign-X.P.Mo.sign+12)%12+1;
+ const gT=[2,4,6,8,9].includes(r),bT=[3,5,7].includes(r),gC=[1,3,6,7,10,11].includes(cb),bC=[4,8,12].includes(cb);return gT&&gC?['Good day for important work','s-good','🟢']:(bT||bC)?['Go slow today: avoid starting big things','s-low','🟠']:['An ordinary day: go steady','s-mid','🟡']}
+function familyHTML(){const ps=store.get('mj_profiles',[]);if(ps.length<2)return`<p class="muted small" style="margin:8px 0 0">👨‍👩‍👧 ${LANG==='hi'?'परिवार के सदस्यों को "प्रोफ़ाइल सहेजें" से जोड़ें, फिर सबका दिन यहाँ एक साथ दिखेगा।':LANG==='bn'?'পরিবারের সদস্যদের "প্রোফাইল সংরক্ষণ" দিয়ে যোগ করুন, তাহলে সবার দিন এখানে একসাথে দেখাবে।':'Add family members with "Save profile" to see everyone\'s day here in one tap.'}</p>`;
+ const lat=HERE?.lat??PROFILE.lat,lon=HERE?.lon??PROFILE.lon;
+ return `<details style="margin-top:10px" open><summary><b>👨‍👩‍👧 ${LANG==='hi'?'आज परिवार का दिन':LANG==='bn'?'আজ পরিবারের দিন':'Family today'}</b></summary><ul class="simple" style="margin:6px 0 0">${ps.map((p,i)=>{try{const X=castChart({jd:jdFromLocal(p.date,p.time,p.tz),lat:p.lat,lon:p.lon,ayan:p.ayan&&p.ayan!=='tropical'?p.ayan:'lahiri'}),v=dayFor(X,lat,lon),D=dashas(X),t=jdNow(),m=D.list.find(x=>x.start<=t&&x.end>t),a=m&&m.sub.find(x=>x.start<=t&&x.end>t);
+  return `<li>${v[2]} <b>${esc(p.name)}</b>: ${tr(v[0])}${m?` · <span class="muted small">${PN[m.lord]}${a?'–'+PN[a.lord]:''}</span>`:''} <a href="#" class="sar" data-fam="${i}">${LANG==='hi'?'खोलें':LANG==='bn'?'খুলুন':'Open'} →</a></li>`}catch(e){return''}}).join('')}</ul></details>`}
+
+/* ===== Detailed yearly report (printable PDF) ===== */
+function yearlyReport(){if(!C){toast('Cast a chart first');return}
+ const now=new Date(),end=new Date(now);end.setFullYear(end.getFullYear()+1);const j0=jdNow(),j1=j0+365.25,fd=j=>new Date((j-2440587.5)*864e5).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+ const per=[];DAS.list.forEach(m=>m.sub.forEach(a=>{if(a.end>j0&&a.start<j1)per.push(`<tr><td>${PN[m.lord]} – ${PN[a.lord]}</td><td>${fd(Math.max(a.start,j0))}</td><td>${fd(Math.min(a.end,j1))}</td></tr>`)}));
+ const grab=id=>{const el=document.getElementById(id);if(!el)return'';const c=el.cloneNode(true);c.querySelectorAll('button,.shareBar,.readyBar,select,input,.todayCard').forEach(x=>x.remove());return c.innerHTML};
+ let rem='',yog='',tf='';try{rem=remediesForChart()}catch(e){}try{yog=yogaHTML()}catch(e){}try{tf=transitFacts().split('\n').map(x=>`<li>${esc(x)}</li>`).join('')}catch(e){}
+ const css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n');
+ const w=open('','_blank');if(!w){toast('Please allow pop-ups to open the report');return}
+ w.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>MyJyotish report: ${esc(PROFILE.name)}</title><style>${css}
+ :root{--bg:#fff;--panel:#fff;--panel2:#faf6ec;--ink:#1d1730;--ink2:#3f3757;--ink3:#6b6382;--line:#e2d6b8;--gold:#8a5a06;--gold2:#6b4504}
+ body{background:#fff!important;color:#1d1730;padding:24px;max-width:860px;margin:0 auto;font:14px/1.6 Inter,sans-serif}canvas,#stars{display:none!important}
+ h1{font:700 30px 'Cinzel Decorative',serif;color:#8a5a06;margin:0}.cover{text-align:center;border-bottom:2px solid #e2d6b8;padding-bottom:14px;margin-bottom:18px}
+ section{margin:0 0 22px}h2{page-break-after:avoid}tr{page-break-inside:avoid}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #eee;padding:6px;text-align:left}
+ .card{box-shadow:none!important;border:none!important;padding:0!important;background:none!important}details{display:block}details>summary{list-style:none}
+ @media print{.noprint{display:none}}</style></head><body>
+ <div class="cover"><h1>MyJyotish</h1><p style="margin:4px 0">Detailed report · ${now.toLocaleDateString('en-IN',{dateStyle:'long'})} to ${end.toLocaleDateString('en-IN',{dateStyle:'long'})}</p>
+ <p style="margin:0"><b>${esc(PROFILE.name)}</b> · born ${esc(PROFILE.date)} ${esc(PROFILE.time)} · ${esc(PROFILE.place||'')}</p>
+ <p class="noprint" style="margin-top:10px"><button onclick="print()" style="padding:10px 18px;font-size:15px">🖨 Save as PDF / Print</button></p></div>
+ <section><h2>1. Your chart, planets and yogas</h2>${grab('kundliBox')}</section>
+ <section><h2>2. The year ahead: running periods</h2><table><tr><th>Period (dasha – sub-period)</th><th>From</th><th>To</th></tr>${per.join('')}</table></section>
+ <section><h2>3. Slow-planet transits now</h2><ul class="simple">${tf}</ul></section>
+ <section><h2>4. House by house</h2>${grab('readBox')}</section>
+ <section><h2>5. Remedies</h2>${rem}</section>
+ <p style="color:#6b6382;font-size:12px;border-top:1px solid #e2d6b8;padding-top:10px">Astrology is guidance, not certainty. This report applies classical Jyotish principles; it is not medical, legal or financial advice. © ${now.getFullYear()} Gita Sarathi Ventures · MyJyotish · gitasarathii@gmail.com</p>
+ </body></html>`);w.document.close()}
+
 /* ===== Language (English / Hindi / Bengali) ===== */
 const I18N={
  hi:{'Kundli':'कुंडली','Book Readings':'फलादेश','Dasha':'दशा','Ask Jyotish 🎙':'ज्योतिष से पूछें 🎙','Good Dates':'शुभ मुहूर्त','Match Kundli':'कुंडली मिलान','Panchang & Prashna':'पंचांग और प्रश्न','Learn 📚':'सीखें 📚','Saved ⭐':'सहेजे गए ⭐','Sources':'स्रोत','About':'परिचय','Birth details':'जन्म विवरण','Name':'नाम','Gender':'लिंग','Marital status':'वैवाहिक स्थिति','Date of birth':'जन्म तिथि','Time of birth':'जन्म समय','Place of birth':'जन्म स्थान','Chart style':'कुंडली शैली','Ayanamsa':'अयनांश','✦ Cast chart':'✦ कुंडली बनाएँ','Save profile':'प्रोफ़ाइल सहेजें','✕ Clear':'✕ साफ़ करें','◐ Theme':'◐ थीम','Vedic astrology · guided by the classical texts':'वैदिक ज्योतिष · शास्त्रीय ग्रंथों के मार्गदर्शन में',
@@ -1490,12 +1548,14 @@ function todayCardHTML(){if(!C||!DAS)return'';const now=new Date(),lat=HERE?.lat
  ${rk?`<li>⛔ <b>${tr('Rahu Kaal (avoid starting new work)')}:</b> about ${rk}</li>`:''}
  ${m?`<li>⏳ <b>${tr('Running period')}:</b> ${PN[m.lord]}${a?' – '+PN[a.lord]:''} (Vimshottari)</li>`:''}
  ${x?`<li>📖 <b>${tr('For the mind today')}:</b> ${PN[dl]}'s day. Gita ${x.v}: ${x.g} <a class="sar" href="${GITA_URL}verse/${x.v}" target="_blank" rel="noopener">Gita Sarathi →</a></li>`:''}
- </ul><div class="flex" style="margin-top:8px"><button class="btn sm" id="todaySay">${tr('🔊 Listen')}</button></div></div>`}
+ </ul>${familyHTML()}<div class="flex" style="margin-top:10px"><button class="btn sm" id="todaySay">${tr('🔊 Listen')}</button><button class="btn sm" id="remBtn">🔔 ${LANG==='hi'?'रोज़ याद दिलाएँ':LANG==='bn'?'রোজ মনে করান':'Daily reminder'}</button><button class="btn sm gold" id="repBtn">📄 ${LANG==='hi'?'विस्तृत वार्षिक रिपोर्ट':LANG==='bn'?'বিস্তারিত বার্ষিক রিপোর্ট':'Detailed yearly report'}</button></div></div>`}
 function insertToday(){const box=document.getElementById('kundliBox');if(!box||!C)return;const old=box.querySelector('.todayCard');if(old)old.remove();const d=document.createElement('div');d.innerHTML=todayCardHTML();const card=d.firstElementChild;if(!card)return;const bar=box.querySelector('.readyBar');bar?bar.after(card):box.prepend(card);
- const sb=card.querySelector('#todaySay');if(sb)sb.onclick=()=>speakText(card.innerText.replace(/Gita Sarathi →|🔊.*$/gm,''),sb)}
+ const sb=card.querySelector('#todaySay');if(sb)sb.onclick=()=>speakText(card.innerText.replace(/Gita Sarathi →|🔊.*$/gm,''),sb);
+ card.querySelector('#remBtn').onclick=enableReminder;card.querySelector('#repBtn').onclick=yearlyReport;
+ card.querySelectorAll('[data-fam]').forEach(a=>a.onclick=e=>{e.preventDefault();const p=store.get('mj_profiles',[])[+a.dataset.fam];if(p){fillForm(p);cast()}})}
 
 /* ---- Sarathi family: Gita & Ramayana reflections (own words) ---- */
-const GITA_URL='https://gita-sarathi.pages.dev/',RAMAYAN_URL='';
+const GITA_URL='https://gita-sarathi.pages.dev/',RAMAYAN_URL='https://ramayan-sarathi.pages.dev/';
 const SCRIP={
  Su:{v:'3.21',g:'Whatever a respected person does, others follow. Lead by your own example.',r:'Rama keeps his father Dasharatha\'s word, even at the cost of his throne.'},
  Mo:{v:'6.35',g:'The mind is restless, but it can be steadied by steady practice and letting go.',r:'Sita keeps her mind steady and her faith firm in the Ashoka grove.'},
@@ -1537,7 +1597,7 @@ function md(s){return esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^#+ 
 function addMsg(me,html,plain){const d=document.createElement('div');d.className='msg '+(me?'me':'ai');d.innerHTML=html;$('msgs').appendChild(d);$('msgs').scrollTop=1e9;if(!me&&innerWidth<=700)setTimeout(()=>d.scrollIntoView({behavior:'smooth',block:'start'}),50);
  const log=store.get('mj_chat',[]);log.push({me,html,plain:plain||d.textContent.slice(0,1500),t:Date.now()});store.set('mj_chat',log.slice(-60));return d}
 const GUIDE_URL=location.hostname.endsWith('pages.dev')?'/api/guide':'';let SAMPLE=null;(async()=>{try{if(window.claude&&claude.use)SAMPLE=await claude.use('sample')}catch(e){SAMPLE=null}
- if(!SAMPLE&&GUIDE_URL)SAMPLE=async(messages,opts={})=>{const r=await fetch(GUIDE_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages})});if(!r.ok)throw{code:'http_'+r.status};const j=await r.json();opts.onText&&opts.onText({text:j.text});return{text:j.text}}})();
+ if(!SAMPLE&&GUIDE_URL)SAMPLE=async(messages,opts={})=>{const r=await fetch(GUIDE_URL,{method:'POST',headers:{'Content-Type':'application/json','X-MJ-Device':mjDevice(),'X-MJ-Owner':(()=>{try{return localStorage.getItem('mj_owner_key')||''}catch(e){return''}})()},body:JSON.stringify({messages,kind:opts.kind||'other'})});if(r.status===429){toast(LANG==='hi'?'आज के गाइड उत्तर पूरे हुए: नियम-आधारित उत्तर दिखाए जा रहे हैं':LANG==='bn'?'আজকের গাইড উত্তর শেষ: নিয়মভিত্তিক উত্তর দেখানো হচ্ছে':'Today\'s guide answers are used up: showing the rule-based answer');throw{code:'http_429'}}if(!r.ok)throw{code:'http_'+r.status};const j=await r.json();opts.onText&&opts.onText({text:j.text});return{text:j.text}}})();
 function factsOf(html){const d=document.createElement('div');d.innerHTML=html;d.querySelectorAll('details').forEach(x=>{if(/other rules checked|own words/i.test(x.querySelector('summary')?.textContent||''))x.remove()});d.style.position='absolute';d.style.left='-9999px';document.body.appendChild(d);const t=d.innerText;d.remove();return t.replace(/\n{2,}/g,'\n').slice(0,5000)}
 const GUIDE_SYS=`You are MyJyotish, a warm, wise and honest Vedic astrology guide, like a trusted family astrologer who is also a kind mentor. You are given FACTS that a rule engine has already worked out from the person's chart and from classical books (Parashara, Phaladeepika, Varahamihira, Prasna Marga and other classical texts). Your job is ONLY to explain those facts to the person in a human, caring, easy way.
 STRICT RULES:
@@ -1565,7 +1625,7 @@ function extraFacts(){if(!C)return'';let t='';try{t+='\n\nCURRENT PERIOD (DASHA)
  return t}
 async function guideText(q,local,onText){if(!SAMPLE)return null;const P=/^About the couple/.test(q)?{name:'the couple'}:(PROFILE||{});const age=C?Math.floor(ageAt(jdNow())):'';
  const input=(LANG!=='en'?`IMPORTANT: Write your whole reply in simple, natural ${LANGNAME[LANG]} (planet names may stay in brackets in English).\n`:'')+`PERSON: ${P.name||'the person'}, ${P.gender||''}, ${P.status||''}${age?`, age ${age}`:''}. Today: ${new Date().toDateString()}.\nQUESTION: ${q}\nMAIN FACTS for this question (from the rule engine; do not go beyond any facts below):\n${factsOf(local.html)}${/^About the couple/.test(q)?'':extraFacts()}`;
- const hist=(window.GUIDE_HIST||[]).slice(-4);try{const r=await SAMPLE([{role:'user',content:GUIDE_SYS+'\n\nYou will now get the conversation. Earlier turns are context.'},{role:'assistant',content:'Understood. I will only explain the facts I am given, in a warm, simple and honest way.'},...hist,{role:'user',content:input}],{cache:false,modelTier:'default',onText:({text})=>onText&&onText(text)});if(r&&r.text){window.GUIDE_HIST=[...(window.GUIDE_HIST||[]),{role:'user',content:input.slice(0,3000)},{role:'assistant',content:r.text}].slice(-6)}return r&&r.text?r.text:null}catch(e){if(e&&e.code==='not_granted')SAMPLE=null;return null}}
+ const hist=(window.GUIDE_HIST||[]).slice(-4);try{const r=await SAMPLE([{role:'user',content:GUIDE_SYS+'\n\nYou will now get the conversation. Earlier turns are context.'},{role:'assistant',content:'Understood. I will only explain the facts I am given, in a warm, simple and honest way.'},...hist,{role:'user',content:input}],{cache:false,modelTier:'default',kind:'answer',onText:({text})=>onText&&onText(text)});if(r&&r.text){window.GUIDE_HIST=[...(window.GUIDE_HIST||[]),{role:'user',content:input.slice(0,3000)},{role:'assistant',content:r.text}].slice(-6)}return r&&r.text?r.text:null}catch(e){if(e&&e.code==='not_granted')SAMPLE=null;return null}}
 function plainOf(el){const c=el.cloneNode(true);c.querySelectorAll('details,.shareBar').forEach(x=>x.remove());c.style.position='absolute';c.style.left='-9999px';document.body.appendChild(c);const t=c.innerText.replace(/\n{3,}/g,'\n\n').trim();c.remove();return t}
 function shareBar(el,q){const bar=document.createElement('div');bar.className='shareBar flex';bar.innerHTML=`<button class="btn sm" data-a="sum">📝 Summarise</button><a class="btn sm" data-a="wa" target="_blank" rel="noopener">🟢 WhatsApp</a><button class="btn sm" data-a="copy">📋 Copy</button><button class="btn sm" data-a="say">🔊 Listen</button><button class="btn sm" data-a="save">⭐ Save</button><button class="btn sm" data-a="tr">🌐 Translate</button>`;
  bar.querySelectorAll('button,a').forEach(b=>{b.textContent=tr(b.textContent)});if(LANG==='en')bar.querySelector('[data-a=tr]').style.display='none';
@@ -1583,8 +1643,8 @@ function shareBar(el,q){const bar=document.createElement('div');bar.className='s
  el.appendChild(bar)}
 async function withGuide(el,q,html){el.innerHTML=`<div class="guide reading"><span class="muted">Your guide is reading this…</span></div><details class="bookbox" open><summary>📖 Details, rules and sources</summary>${html}</details>`;const g=el.querySelector('.guide');const t=await guideText(q,{html},x=>{g.innerHTML=md(x)});if(t)g.innerHTML=md(t);else g.remove();shareBar(el,q)}
 /* ---------- daily limit: 5 uses per device per day ---------- */
-const DAILY_LIMIT=5,OWNER_CODE='amitava-myjyotish-2026';
-(function(){try{const u=new URLSearchParams(location.search);if(u.get('owner')===OWNER_CODE)localStorage.setItem('mj_owner','1');if(u.get('owner')==='off')localStorage.removeItem('mj_owner')}catch(e){}})();
+const DAILY_LIMIT=5;
+(function(){try{const u=new URLSearchParams(location.search),o=u.get('owner');if(o==='off'){localStorage.removeItem('mj_owner');localStorage.removeItem('mj_owner_key')}else if(o){localStorage.setItem('mj_owner','1');localStorage.setItem('mj_owner_key',o);history.replaceState(null,'',location.pathname)}}catch(e){}})();
 function isOwner(){try{return localStorage.getItem('mj_owner')==='1'}catch(e){return false}}
 function todayKey(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
 function usedToday(){try{const q=JSON.parse(localStorage.getItem('mj_quota')||'{}');return q.d===todayKey()?q.n:0}catch(e){return 0}}
